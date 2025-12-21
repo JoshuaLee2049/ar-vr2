@@ -1,450 +1,423 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mood Navigator | AI 心情領航員</title>
-  <style>
-    :root{
-      --primary:#2c3e50;
-      --accent:#3498db;
-      --bg:#f4f7f6;
-      --card:#ffffff;
-      --muted:#7f8c8d;
-      --shadow:0 10px 24px rgba(0,0,0,.08);
-      --radius:18px;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Navigator | AI 驅動的情緒導航系統</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* --- 1. 核心變數與基礎設定 --- */
+        :root {
+            --bg-color: #0f172a;      /* 深藍底色 */
+            --card-bg: #1e293b;       /* 卡片背景 */
+            --text-main: #f1f5f9;     /* 主要文字 */
+            --text-muted: #94a3b8;    /* 次要文字 */
+            --accent-chill: #38bdf8;  /* 放空 - 天藍 */
+            --accent-adv: #f87171;    /* 冒險 - 紅 */
+            --accent-cult: #facc15;   /* 文青 - 黃 */
+            --glow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
 
-    *{ box-sizing:border-box; }
-    body{
-      font-family:'微軟正黑體', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background:var(--bg);
-      margin:0;
-      padding:20px;
-      color:#333;
-    }
+        body {
+            font-family: 'Segoe UI', '微軟正黑體', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
 
-    .wrap{
-      max-width:980px;
-      margin:0 auto;
-    }
+        /* 背景動態裝飾 */
+        .bg-orb {
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(56,189,248,0.1) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            top: -100px;
+            left: -100px;
+        }
 
-    header{
-      text-align:center;
-      margin:10px 0 26px;
-      padding:16px 10px;
-    }
-    h1{
-      margin:0 0 8px;
-      color:var(--primary);
-      letter-spacing:.2px;
-    }
-    .subtitle{
-      margin:0;
-      color:var(--muted);
-      font-size:1.05rem;
-      line-height:1.6;
-    }
+        /* --- 2. 頭部區域 (Header) --- */
+        header {
+            text-align: center;
+            padding: 60px 20px 40px;
+            max-width: 800px;
+            animation: fadeInDown 0.8s ease;
+        }
 
-    /* Controls */
-    .panel{
-      background:rgba(255,255,255,.7);
-      border:1px solid rgba(0,0,0,.05);
-      border-radius:var(--radius);
-      padding:16px;
-      box-shadow:0 6px 18px rgba(0,0,0,.05);
-      backdrop-filter: blur(6px);
-    }
+        h1 {
+            font-size: 3rem;
+            margin: 0;
+            background: linear-gradient(90deg, #fff, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
 
-    .dashboard-controls{
-      display:flex;
-      gap:14px;
-      justify-content:center;
-      flex-wrap:wrap;
-      margin-bottom:14px;
-    }
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
 
-    .mood-btn{
-      padding:14px 22px;
-      border:none;
-      border-radius:999px;
-      font-size:1.06rem;
-      cursor:pointer;
-      background:#fff;
-      box-shadow:0 4px 10px rgba(0,0,0,.10);
-      transition:transform .18s ease, box-shadow .18s ease, outline-color .18s ease;
-      outline:3px solid transparent;
-      display:flex;
-      align-items:center;
-      gap:8px;
-      user-select:none;
-    }
-    .mood-btn:hover{ transform:translateY(-2px); box-shadow:0 10px 18px rgba(0,0,0,.12); }
-    .mood-btn:active{ transform:translateY(0px); }
-    .mood-btn:focus-visible{ outline-color: rgba(52,152,219,.35); }
+        /* --- 3. 心情儀表板 (Dashboard) --- */
+        .dashboard {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 40px;
+            animation: fadeInUp 1s ease 0.2s backwards;
+        }
 
-    .btn-chill{ border-bottom:5px solid #2ecc71; }
-    .btn-adventure{ border-bottom:5px solid #e74c3c; }
-    .btn-culture{ border-bottom:5px solid #f1c40f; }
+        .mood-btn {
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            color: var(--text-main);
+            padding: 20px 40px;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 160px;
+            position: relative;
+            overflow: hidden;
+        }
 
-    .mood-btn[aria-pressed="true"]{
-      box-shadow:0 12px 22px rgba(0,0,0,.14);
-      outline-color: rgba(52,152,219,.28);
-      transform: translateY(-1px);
-    }
+        .mood-btn i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            transition: transform 0.3s;
+        }
 
-    .prefs{
-      display:grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
-      gap:10px;
-      margin-top:12px;
-    }
-    .field{
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-      text-align:left;
-    }
-    label{ font-size:.88rem; color:#556; }
-    input, select{
-      padding:12px 12px;
-      border-radius:12px;
-      border:1px solid rgba(0,0,0,.10);
-      background:#fff;
-      outline:none;
-      transition:border-color .15s ease, box-shadow .15s ease;
-    }
-    input:focus, select:focus{
-      border-color: rgba(52,152,219,.45);
-      box-shadow: 0 0 0 3px rgba(52,152,219,.12);
-    }
+        /* 按鈕互動特效 */
+        .mood-btn:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.2);
+        }
 
-    @media (max-width: 820px){
-      .prefs{ grid-template-columns: 1fr; }
-    }
+        /* 個別按鈕顏色 */
+        .btn-chill:hover { box-shadow: 0 10px 30px rgba(56, 189, 248, 0.2); border-color: var(--accent-chill); }
+        .btn-chill i { color: var(--accent-chill); }
+        
+        .btn-adv:hover { box-shadow: 0 10px 30px rgba(248, 113, 113, 0.2); border-color: var(--accent-adv); }
+        .btn-adv i { color: var(--accent-adv); }
+        
+        .btn-cult:hover { box-shadow: 0 10px 30px rgba(250, 204, 21, 0.2); border-color: var(--accent-cult); }
+        .btn-cult i { color: var(--accent-cult); }
 
-    /* Result area */
-    #result-area{
-      display:none;
-      margin:18px auto 0;
-      animation: fadeIn .28s ease;
-    }
-    .ai-status{
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      gap:10px;
-      margin:10px 0 16px;
-      font-weight:700;
-      color:var(--accent);
-      text-align:center;
-      padding:10px 12px;
-      border-radius:14px;
-      background: rgba(52,152,219,.08);
-      border: 1px solid rgba(52,152,219,.18);
-    }
+        .mood-btn.active {
+            background: #fff;
+            color: #000;
+            transform: scale(0.95);
+        }
 
-    .spinner{
-      width:18px;
-      height:18px;
-      border-radius:50%;
-      border:3px solid rgba(52,152,219,.25);
-      border-top-color: rgba(52,152,219,1);
-      animation: spin .8s linear infinite;
-      flex:0 0 auto;
-    }
-    @keyframes spin{ to{ transform:rotate(360deg); } }
+        /* --- 4. AI 處理終端機 (AI Process Terminal) --- */
+        /* 這是為了展示技術力，模擬後端運算過程 */
+        #ai-terminal {
+            width: 90%;
+            max-width: 600px;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid #333;
+            padding: 15px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+            color: #2ecc71;
+            margin-bottom: 30px;
+            display: none; /* 預設隱藏 */
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
 
-    .cards{
-      display:grid;
-      grid-template-columns: 1fr;
-      gap:14px;
-    }
+        .terminal-line {
+            margin: 5px 0;
+            opacity: 0;
+            animation: typeIn 0.3s forwards;
+        }
 
-    .card{
-      background:var(--card);
-      border-radius:var(--radius);
-      padding:18px 18px;
-      box-shadow:var(--shadow);
-      border-left:6px solid var(--accent);
-      display:flex;
-      gap:16px;
-      align-items:flex-start;
-      animation: slideUp .25s ease;
-    }
-    .card h3{ margin:0 0 8px; color:#223; }
-    .card p{ margin:0 0 12px; color:#445; line-height:1.6; }
+        /* --- 5. 結果展示區 (Results Grid) --- */
+        #results-container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            display: none; /* 預設隱藏 */
+        }
 
-    .tags{
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px;
-    }
-    .tag{
-      display:inline-flex;
-      align-items:center;
-      padding:5px 10px;
-      border-radius:999px;
-      font-size:.82rem;
-      background:#f0f2f4;
-      border:1px solid rgba(0,0,0,.06);
-      color:#445;
-    }
-    .tag.ai{ background: rgba(52,152,219,.10); border-color: rgba(52,152,219,.18); color:#246aa0; }
+        .place-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.5s forwards;
+        }
 
-    .empty{
-      text-align:center;
-      padding:16px;
-      color:#667;
-    }
+        .place-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border-color: var(--text-muted);
+        }
 
-    @keyframes fadeIn{
-      from{ opacity:0; transform:translateY(8px); }
-      to{ opacity:1; transform:translateY(0); }
-    }
-    @keyframes slideUp{
-      from{ opacity:0; transform:translateY(10px); }
-      to{ opacity:1; transform:translateY(0); }
-    }
+        .card-img-wrapper {
+            height: 200px;
+            overflow: hidden;
+            position: relative;
+        }
 
-    @media (prefers-reduced-motion: reduce){
-      *{ animation:none !important; transition:none !important; }
-    }
-  </style>
+        .card-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .place-card:hover .card-img-wrapper img {
+            transform: scale(1.1);
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            margin: 0 0 10px 0;
+            color: #fff;
+        }
+
+        .card-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        .tag.match {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent-chill);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+
+        /* --- 動畫定義 --- */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes typeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* RWD */
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .mood-btn { padding: 15px; width: 100%; flex-direction: row; justify-content: center; gap: 15px; }
+            .mood-btn i { margin: 0; }
+        }
+    </style>
 </head>
-
 <body>
-  <div class="wrap">
+
+    <div class="bg-orb"></div>
+
     <header>
-      <h1>Mood Navigator 🗺️</h1>
-      <p class="subtitle">AI 驅動的個人化旅遊管家：告訴我你的心情，我帶你走</p>
+        <h1>Mood Navigator</h1>
+        <p class="subtitle">Don't Search. Just Feel. 告訴我你的心情，我帶你走。</p>
     </header>
 
-    <section class="panel" aria-label="心情與偏好設定">
-      <div class="dashboard-controls" role="group" aria-label="選擇心情">
-        <button class="mood-btn btn-chill" data-mood="chill" aria-pressed="false">
-          🧘 想放空 <span style="opacity:.6">(Chill)</span>
+    <!-- 心情選擇儀表板 -->
+    <div class="dashboard">
+        <button class="mood-btn btn-chill" onclick="startNavigation('chill')">
+            <i class="fa-solid fa-mug-hot"></i>
+            <span>想放空 (Chill)</span>
         </button>
-        <button class="mood-btn btn-adventure" data-mood="adventure" aria-pressed="false">
-          🧗 想冒險 <span style="opacity:.6">(Adventure)</span>
+        <button class="mood-btn btn-adv" onclick="startNavigation('adventure')">
+            <i class="fa-solid fa-mountain-sun"></i>
+            <span>想冒險 (Adventure)</span>
         </button>
-        <button class="mood-btn btn-culture" data-mood="culture" aria-pressed="false">
-          🏯 想文青 <span style="opacity:.6">(Culture)</span>
+        <button class="mood-btn btn-cult" onclick="startNavigation('culture')">
+            <i class="fa-solid fa-book-open"></i>
+            <span>想文青 (Culture)</span>
         </button>
-      </div>
-
-      <div class="prefs" aria-label="行程偏好">
-        <div class="field">
-          <label for="keyword">想要的關鍵字（例：咖啡、海邊、老街、秘境）</label>
-          <input id="keyword" type="text" placeholder="輸入你的偏好關鍵字…" />
-        </div>
-        <div class="field">
-          <label for="duration">時間長度</label>
-          <select id="duration">
-            <option value="2h">2 小時</option>
-            <option value="halfday" selected>半日</option>
-            <option value="oneday">一日</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="pace">步調</label>
-          <select id="pace">
-            <option value="slow">慢慢走</option>
-            <option value="normal" selected>剛剛好</option>
-            <option value="fast">緊湊一點</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <div id="result-area" aria-live="polite">
-      <div class="ai-status" id="status">
-        <span class="spinner" aria-hidden="true"></span>
-        <span>✨ AI Agent 正在分析情緒並檢索 RAG 知識庫…</span>
-      </div>
-      <div class="cards" id="cards-container"></div>
     </div>
-  </div>
 
-  <script>
-    // --- Mock RAG 資料庫 (可被 API 覆蓋) ---
-    const database = {
-      chill: [
-        { title: "濱海秘境咖啡廳", desc: "遠離人擠人的觀光區，這裡只有海浪聲與手沖咖啡香。", tags: ["療癒系", "安靜", "海景"] },
-        { title: "森林圖書館", desc: "隱藏在山林間的木造閱讀空間，適合一個人靜靜發呆。", tags: ["慢活", "綠意", "放鬆"] }
-      ],
-      adventure: [
-        { title: "廢棄礦坑探險", desc: "在地人才知道的入口，體驗百分之百的工業廢墟風。", tags: ["刺激", "探險", "拍照"] },
-        { title: "懸崖獨木舟", desc: "從海上看台灣，挑戰體力與膽量的極限行程。", tags: ["戶外", "體能", "海上"] }
-      ],
-      culture: [
-        { title: "百年老藥鋪體驗", desc: "跟著老師傅學習抓藥與製作漢方驅蚊包。", tags: ["歷史", "手作", "職人"] },
-        { title: "獨立書店巷弄行", desc: "沒有招牌的書店，只有懂書的人才找得到。", tags: ["在地故事", "散步", "文青"] }
-      ]
-    };
+    <!-- AI 處理過程展示區 (模擬終端機) -->
+    <div id="ai-terminal">
+        <!-- JS 會動態插入文字 -->
+    </div>
 
-    const moodLabel = {
-      chill: "放空 (Chill)",
-      adventure: "冒險 (Adventure)",
-      culture: "文青 (Culture)"
-    };
+    <!-- 結果展示區 -->
+    <div id="results-container">
+        <!-- JS 會動態插入卡片 -->
+    </div>
 
-    const els = {
-      result: document.getElementById("result-area"),
-      cards: document.getElementById("cards-container"),
-      status: document.getElementById("status"),
-      keyword: document.getElementById("keyword"),
-      duration: document.getElementById("duration"),
-      pace: document.getElementById("pace"),
-      buttons: Array.from(document.querySelectorAll(".mood-btn"))
-    };
+    <script>
+        // --- 1. RAG 知識庫模擬資料 (Mock Data) ---
+        // 這些資料模擬是從你的後端資料庫檢索出來的「隱藏版景點」
+        const database = {
+            'chill': [
+                {
+                    title: "三芝濱海秘境咖啡",
+                    desc: "遠離淺水灣的人潮，這間隱藏在防風林後的小店，只有海浪聲與手沖咖啡香。適合一個人帶本書，坐上一下午。",
+                    img: "https://images.unsplash.com/photo-1545231097-c046d9dcc2f6?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["療癒系", "看海", "不限時"]
+                },
+                {
+                    title: "石碇森林圖書館",
+                    desc: "半開放式的木造閱讀空間，空氣中充滿芬多精。這裡沒有WiFi，只有蟲鳴鳥叫，強迫你放下手機好好休息。",
+                    img: "https://images.unsplash.com/photo-1440635593811-0a424dc410d8?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["慢活", "森林浴", "安靜"]
+                },
+                {
+                    title: "宜蘭田中央茶屋",
+                    desc: "沒有招牌的預約制茶屋，看著窗外四季變化的稻田，品嚐在地小農製作的米蛋糕。",
+                    img: "https://images.unsplash.com/photo-1595257841889-cb5f06798091?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["田園", "下午茶", "私房"]
+                }
+            ],
+            'adventure': [
+                {
+                    title: "瑞芳廢棄礦坑探險",
+                    desc: "這不是觀光路線。跟著在地嚮導，戴上頭燈深入被遺忘的坑道，看見百年前的淘金歲月痕跡。",
+                    img: "https://images.unsplash.com/photo-1518182170546-0766ce6fec56?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["歷史廢墟", "微探險", "刺激"]
+                },
+                {
+                    title: "清水斷崖獨木舟日出",
+                    desc: "在凌晨四點划出海平線，從海上回望台灣壯麗的斷崖。挑戰體力，也挑戰你對大海的恐懼。",
+                    img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["戶外", "極限運動", "絕景"]
+                }
+            ],
+            'culture': [
+                {
+                    title: "大稻埕百年中藥鋪",
+                    desc: "別只逛迪化街主幹道。這間巷弄裡的老舖，老師傅會教你親手抓藥、製作漢方驅蚊包，聽聽老台北的故事。",
+                    img: "https://images.unsplash.com/photo-1606800052052-a08af7148866?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["在地故事", "手作體驗", "歷史"]
+                },
+                {
+                    title: "深夜獨立書店",
+                    desc: "這是一間只在晚上十點後開門的書店。沒有暢銷書，只有店主精選的冷門好書與黑膠唱片。",
+                    img: "https://images.unsplash.com/photo-1507842217153-e21220130f17?q=80&w=1000&auto=format&fit=crop",
+                    tags: ["深夜", "閱讀", "靈魂"]
+                }
+            ]
+        };
 
-    let isLoading = false;
+        // --- 2. 核心互動邏輯 ---
+        function startNavigation(mood) {
+            const terminal = document.getElementById('ai-terminal');
+            const results = document.getElementById('results-container');
+            
+            // 重置介面
+            results.style.display = 'none';
+            results.innerHTML = '';
+            terminal.style.display = 'block';
+            terminal.innerHTML = '';
 
-    function setButtonsDisabled(disabled){
-      els.buttons.forEach(btn => {
-        btn.disabled = disabled;
-        btn.style.opacity = disabled ? ".6" : "1";
-        btn.style.cursor = disabled ? "not-allowed" : "pointer";
-      });
-    }
+            // 定義 AI 處理步驟 (模擬 logs)
+            const steps = [
+                `> User Input Detected: [Mood: ${mood.toUpperCase()}]`,
+                `> AI Agent: Analyzing emotional intent...`,
+                `> Intent Identified: Seeking ${mood === 'chill' ? 'Relaxation & Quiet' : mood === 'adventure' ? 'Thrills & Nature' : 'Deep Culture & History'}...`,
+                `> RAG System: Querying "Hidden Gems" Knowledge Base...`,
+                `> Vector Search: Finding matches with similarity > 0.85...`,
+                `> AI: Filtering out crowded tourist spots...`,
+                `> Success! Generated personalized itinerary.`
+            ];
 
-    function setActiveMood(mood){
-      els.buttons.forEach(btn => {
-        const pressed = btn.dataset.mood === mood;
-        btn.setAttribute("aria-pressed", pressed ? "true" : "false");
-      });
-    }
+            // 執行逐行顯示動畫
+            let delay = 0;
+            steps.forEach((step, index) => {
+                setTimeout(() => {
+                    const line = document.createElement('div');
+                    line.className = 'terminal-line';
+                    line.innerText = step;
+                    
+                    // 根據不同訊息給不同顏色，增加科技感
+                    if(step.includes('Error')) line.style.color = '#ef4444';
+                    else if(step.includes('Success')) line.style.color = '#38bdf8';
+                    else if(step.includes('RAG')) line.style.color = '#facc15';
+                    
+                    terminal.appendChild(line);
+                    terminal.scrollTop = terminal.scrollHeight; // 自動捲動到底部
 
-    function clearCards(){
-      els.cards.innerHTML = "";
-    }
-
-    // 安全建立卡片（不拼 innerHTML）
-    function createCard(item){
-      const card = document.createElement("div");
-      card.className = "card";
-
-      const content = document.createElement("div");
-
-      const h3 = document.createElement("h3");
-      h3.textContent = item.title;
-
-      const p = document.createElement("p");
-      p.textContent = item.desc;
-
-      const tagsWrap = document.createElement("div");
-      tagsWrap.className = "tags";
-
-      (item.tags || []).forEach(t => {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = `#${t}`;
-        tagsWrap.appendChild(tag);
-      });
-
-      const ai = document.createElement("span");
-      ai.className = "tag ai";
-      ai.textContent = "#AI推薦";
-      tagsWrap.appendChild(ai);
-
-      content.appendChild(h3);
-      content.appendChild(p);
-      content.appendChild(tagsWrap);
-
-      card.appendChild(content);
-      return card;
-    }
-
-    // 可選：優先走後端 API（有就用，沒有就 fallback mock）
-    async function fetchItineraryFromAPI(payload){
-      // 你之後接 RAG/Agent 時，只要回傳 JSON array:
-      // [{title:"", desc:"", tags:["",""]}, ...]
-      const res = await fetch("/api/itinerary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if(!res.ok) throw new Error("API error");
-      return await res.json();
-    }
-
-    function applyKeywordFilter(items, keyword){
-      const kw = (keyword || "").trim();
-      if(!kw) return items;
-
-      const parts = kw.split(/[,\s]+/).filter(Boolean).map(s => s.toLowerCase());
-      return items.filter(it => {
-        const hay = `${it.title} ${it.desc} ${(it.tags||[]).join(" ")}`.toLowerCase();
-        return parts.every(p => hay.includes(p));
-      });
-    }
-
-    async function generateItinerary(mood){
-      if(isLoading) return;
-      isLoading = true;
-
-      const keyword = els.keyword.value;
-      const duration = els.duration.value;
-      const pace = els.pace.value;
-
-      setActiveMood(mood);
-      setButtonsDisabled(true);
-
-      // reset UI
-      els.result.style.display = "none";
-      clearCards();
-
-      // show loading
-      els.result.style.display = "block";
-      els.status.innerHTML = `
-        <span class="spinner" aria-hidden="true"></span>
-        <span>✨ AI Agent 正在分析「${moodLabel[mood] || mood}」並檢索 RAG 知識庫…</span>
-      `;
-
-      // 讓使用者有「真的在思考」的感覺
-      await new Promise(r => setTimeout(r, 550));
-
-      let items = [];
-      const payload = { mood, keyword, duration, pace };
-
-      try{
-        items = await fetchItineraryFromAPI(payload);
-      }catch(_e){
-        // fallback mock
-        items = database[mood] ? [...database[mood]] : [];
-      }
-
-      items = applyKeywordFilter(items, keyword);
-
-      // render
-      clearCards();
-      if(items.length === 0){
-        const empty = document.createElement("div");
-        empty.className = "empty";
-        empty.textContent = "找不到符合偏好的行程建議，試試換個關鍵字或心情。";
-        els.cards.appendChild(empty);
-      }else{
-        items.forEach(item => els.cards.appendChild(createCard(item)));
-      }
-
-      els.status.textContent = `✨ AI Agent 已根據「${moodLabel[mood] || mood}」為你規劃專屬行程（${items.length} 筆）`;
-
-      setButtonsDisabled(false);
-      isLoading = false;
-    }
-
-    // 綁定事件（比 inline onclick 更好維護）
-    els.buttons.forEach(btn => {
-      btn.addEventListener("click", () => generateItinerary(btn.dataset.mood));
-      btn.addEventListener("keydown", (e) => {
-        if(e.key === "Enter" || e.key === " "){
-          e.preventDefault();
-          generateItinerary(btn.dataset.mood);
+                    // 如果是最後一步，顯示結果
+                    if (index === steps.length - 1) {
+                        setTimeout(() => {
+                            showResults(mood);
+                            terminal.style.display = 'none'; // 隱藏終端機，顯示漂亮的結果
+                        }, 800);
+                    }
+                }, delay);
+                delay += 600; // 每行間隔 0.6 秒
+            });
         }
-      });
-    });
-  </script>
+
+        function showResults(mood) {
+            const container = document.getElementById('results-container');
+            container.style.display = 'grid';
+            
+            const places = database[mood];
+            
+            places.forEach((place, index) => {
+                // 建立卡片 HTML
+                const card = document.createElement('div');
+                card.className = 'place-card';
+                card.style.animationDelay = `${index * 0.2}s`; // 卡片依序浮現
+                
+                // 生成標籤 HTML
+                const tagsHtml = place.tags.map(tag => `<span class="tag match">#${tag}</span>`).join('');
+
+                card.innerHTML = `
+                    <div class="card-img-wrapper">
+                        <img src="${place.img}" alt="${place.title}">
+                    </div>
+                    <div class="card-content">
+                        <div class="tags" style="margin-bottom:10px;">
+                            ${tagsHtml}
+                            <span class="tag">AI精選</span>
+                        </div>
+                        <h3 class="card-title">${place.title}</h3>
+                        <p class="card-desc">${place.desc}</p>
+                        <button style="
+                            background:none; border:1px solid var(--text-muted); color:var(--text-main);
+                            padding:8px 16px; border-radius:4px; cursor:pointer; font-size:0.9rem; width:100%;
+                            transition:0.3s;"
+                            onmouseover="this.style.background='#fff';this.style.color='#000'"
+                            onmouseout="this.style.background='none';this.style.color='#fff'"
+                        >
+                            查看詳細行程 <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+    </script>
 </body>
 </html>
-
