@@ -3,208 +3,208 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Navigator | AI 驅動的情緒導航</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <title>情緒導航智遊儀表板</title>
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: rgba(30, 41, 59, 0.7); /* 玻璃擬態底色 */
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
-            --accent-chill: #38bdf8;
-            --accent-adv: #f87171;
-            --accent-cult: #facc15;
+            /* 主色調：藍色系漸層 */
+            --grad-primary: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            /* 次要色：紫色系漸層 */
+            --grad-secondary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            /* 危險色：紅色系漸層 (冒險/挑戰) */
+            --grad-danger: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            /* 成功色：綠色系漸層 */
+            --grad-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --text-light: #f1f5f9;
         }
 
         body {
-            font-family: 'Segoe UI', '微軟正黑體', sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0; padding: 0;
-            min-height: 100vh;
-            display: flex; flex-direction: column; align-items: center;
-            overflow-x: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* 背景動態光暈 */
-        .bg-orb {
-            position: fixed; width: 500px; height: 500px;
-            background: radial-gradient(circle, rgba(56,189,248,0.15) 0%, rgba(0,0,0,0) 70%);
-            border-radius: 50%; z-index: -1; top: -150px; left: -100px;
-            animation: breathe 8s infinite ease-in-out;
+        /* 標題無特殊 CSS */
+        h1 { text-align: center; padding: 20px 0; margin: 0; }
+
+        /* API 設定區 */
+        .config-bar {
+            background: var(--card-dark);
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            border-bottom: 1px solid #334155;
         }
-        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 
-        header { text-align: center; padding: 60px 20px 40px; max-width: 800px; animation: fadeInDown 0.8s ease; }
-        h1 { font-size: 3rem; margin: 0; background: linear-gradient(90deg, #fff, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        p.subtitle { color: var(--text-muted); font-size: 1.2rem; margin-top: 10px; }
+        input[type="password"] {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            width: 300px;
+        }
 
-        /* Dashboard */
-        .dashboard { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 40px; animation: fadeInUp 1s ease 0.2s backwards; }
+        /* 左右並排佈局 */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 左邊地圖 70% */
+        #map-panel {
+            flex: 7;
+            background: #242f3e;
+            position: relative;
+            border-right: 2px solid #334155;
+        }
+
+        /* 右邊資訊 30% */
+        #info-panel {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        /* 心情按鈕 */
+        .mood-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
         .mood-btn {
-            background: var(--card-bg); border: 1px solid #334155; color: var(--text-main);
-            padding: 20px 40px; border-radius: 16px; font-size: 1.2rem; cursor: pointer;
-            display: flex; flex-direction: column; align-items: center; min-width: 160px;
-            transition: all 0.3s ease; backdrop-filter: blur(10px);
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            color: black; /* 字體顏色黑色 */
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
         }
-        .mood-btn i { font-size: 2rem; margin-bottom: 10px; transition: transform 0.3s; }
-        .mood-btn:hover { transform: translateY(-5px); border-color: rgba(255,255,255,0.3); }
-        .btn-chill:hover i { color: var(--accent-chill); }
-        .btn-adv:hover i { color: var(--accent-adv); }
-        .btn-cult:hover i { color: var(--accent-cult); }
 
-        /* Terminal Style */
-        #ai-terminal {
-            width: 90%; max-width: 600px; background: #000; border-radius: 8px;
-            border: 1px solid #333; padding: 15px; font-family: 'Consolas', monospace;
-            font-size: 0.9rem; color: #2ecc71; margin-bottom: 30px; display: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 150px;
-        }
-        .terminal-line { margin: 5px 0; opacity: 0; animation: typeIn 0.3s forwards; }
-        /* 閃爍游標 */
-        .terminal-cursor::after { content: '▋'; display: inline-block; margin-left: 5px; animation: blink 1s step-end infinite; color: #38bdf8; }
-        @keyframes blink { 50% { opacity: 0; } }
+        .mood-btn:hover { transform: translateY(-3px); opacity: 0.9; }
+        .btn-chill { background: var(--grad-primary); }
+        .btn-adv { background: var(--grad-danger); }
+        .btn-cult { background: var(--grad-secondary); }
 
-        /* Results Grid */
-        #results-container {
-            width: 100%; max-width: 1000px; padding: 20px;
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px; display: none;
+        /* 聊天與列表區 */
+        #chat-display {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            min-height: 80px;
         }
-        .place-card {
-            background: var(--card-bg); border-radius: 20px; overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(12px);
-            opacity: 0; transform: translateY(20px); animation: fadeInUp 0.5s forwards;
-            transition: all 0.3s ease;
-        }
-        .place-card:hover { transform: translateY(-10px); border-color: var(--text-muted); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
-        
-        .card-img-wrapper { height: 200px; overflow: hidden; position: relative; background: #1e293b; }
-        .card-img-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
-        .place-card:hover .card-img-wrapper img { transform: scale(1.1); }
-        
-        .card-content { padding: 20px; }
-        .card-title { font-size: 1.4rem; margin: 0 0 10px 0; color: #fff; }
-        .card-desc { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px; }
-        .tag { font-size: 0.8rem; padding: 4px 10px; border-radius: 50px; background: rgba(56, 189, 248, 0.1); color: var(--accent-chill); border: 1px solid rgba(56, 189, 248, 0.3); margin-right: 5px; }
 
-        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes typeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .spot-card {
+            background: var(--card-dark);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            border-left: 5px solid transparent;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* 載入動畫 */
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
     </style>
 </head>
 <body>
-    <div class="bg-orb"></div>
 
-    <header>
-        <h1>Mood Navigator</h1>
-        <p class="subtitle">Tell me your mood. I'll handle the rest.</p>
-    </header>
+    <h1>文化智遊儀表板</h1>
 
-    <div class="dashboard">
-        <button class="mood-btn btn-chill" onclick="startNavigation('chill')">
-            <i class="fa-solid fa-mug-hot"></i><span>想放空 (Chill)</span>
-        </button>
-        <button class="mood-btn btn-adv" onclick="startNavigation('adventure')">
-            <i class="fa-solid fa-mountain-sun"></i><span>想冒險 (Adventure)</span>
-        </button>
-        <button class="mood-btn btn-cult" onclick="startNavigation('culture')">
-            <i class="fa-solid fa-book-open"></i><span>想文青 (Culture)</span>
-        </button>
+    <div class="config-bar">
+        <span>🔑 API Key:</span>
+        <input type="password" id="api-key-input" placeholder="請輸入 Gemini API Key...">
+        <button class="mood-btn" style="padding: 5px 15px; background: var(--grad-success);" onclick="saveKey()">儲存</button>
     </div>
 
-    <div id="ai-terminal"></div>
-    <div id="results-container"></div>
+    <div class="main-container">
+        <div id="map-panel">
+            <div id="loading" class="loading-overlay">🌀 AI 正在規劃最佳路徑...</div>
+            <div style="padding: 20px; color: #94a3b8;">[ Google Maps 區域 ]</div>
+        </div>
+
+        <div id="info-panel">
+            <div id="chat-display">你好！請先輸入 API Key 並選擇一個心情，讓我為你導覽。</div>
+
+            <div class="mood-group">
+                <button class="mood-btn btn-chill" onclick="triggerAI('放空')">想放空 ☕</button>
+                <button class="mood-btn btn-adv" onclick="triggerAI('冒險')">想冒險 ⛰️</button>
+                <button class="mood-btn btn-cult" onclick="triggerAI('文青')">想文青 📖</button>
+            </div>
+
+            <div id="spot-list">
+                </div>
+        </div>
+    </div>
 
     <script>
-        async function startNavigation(mood) {
-            const terminal = document.getElementById('ai-terminal');
-            const results = document.getElementById('results-container');
-            
-            // 重置狀態
-            results.style.display = 'none';
-            results.innerHTML = '';
-            terminal.style.display = 'block';
-            terminal.innerHTML = '';
+        let sessionKey = "";
 
-            // Terminal 動畫開始
-            addTerminalLine(`> User Input: [${mood.toUpperCase()}] detected.`);
-            await wait(600);
-            addTerminalLine(`> System: Initializing Gemini 1.5 Flash Neural Link...`);
-            terminal.lastElementChild.classList.add('terminal-cursor'); // 加游標
-            
-            try {
-                // 真實呼叫後端 API
-                const response = await fetch('http://localhost:3000/api/recommend', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mood: mood })
-                });
-
-                if (!response.ok) throw new Error("API Connection Failed");
-
-                const data = await response.json();
-                
-                // 移除舊游標，顯示成功訊息
-                terminal.lastElementChild.classList.remove('terminal-cursor');
-                addTerminalLine(`> Analysis Complete: Found ${data.places.length} hidden gems.`);
-                await wait(500);
-                addTerminalLine(`> Rendering Interface...`, '#38bdf8');
-                await wait(800);
-
-                terminal.style.display = 'none';
-                showResults(data.places);
-
-            } catch (error) {
-                terminal.lastElementChild.classList.remove('terminal-cursor');
-                addTerminalLine(`> Error: ${error.message}`, '#ef4444');
-            }
+        function saveKey() {
+            sessionKey = document.getElementById('api-key-input').value;
+            if(sessionKey) alert("金鑰已暫存，開始您的 AI 之旅！");
         }
 
-        function showResults(places) {
-            const container = document.getElementById('results-container');
-            container.style.display = 'grid';
+        function triggerAI(mood) {
+            if(!sessionKey) {
+                alert("請先輸入 API Key！");
+                return;
+            }
+
+            // 啟動載入動畫
+            document.getElementById('loading').style.display = 'flex';
             
-            places.forEach((place, index) => {
-                const card = document.createElement('div');
-                card.className = 'place-card';
-                card.style.animationDelay = `${index * 0.2}s`;
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+                updateUI(mood);
+            }, 800);
+        }
 
-                // 組合 Unsplash 圖片 URL (加隨機數防止快取)
-                const imgUrl = `https://source.unsplash.com/800x600/?${place.imgKeyword}&sig=${Math.random()}`;
-                // 備用方案: 如果 source.unsplash 不穩定，可改用 images.unsplash.com 格式 (這邊示範簡易版)
-
-                const tagsHtml = place.tags.map(tag => `<span class="tag">#${tag}</span>`).join('');
-
-                card.innerHTML = `
-                    <div class="card-img-wrapper">
-                        <img src="${imgUrl}" alt="${place.title}" onerror="this.src='https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=800&auto=format&fit=crop'">
-                    </div>
-                    <div class="card-content">
-                        <div style="margin-bottom:10px;">${tagsHtml}</div>
-                        <h3 class="card-title">${place.title}</h3>
-                        <p class="card-desc">${place.desc}</p>
-                        <button onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.title)}', '_blank')" 
-                            style="width:100%; padding:10px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#fff; border-radius:8px; cursor:pointer; transition:0.3s;">
-                            <i class="fa-solid fa-location-dot"></i> Google Maps 導航
-                        </button>
+        function updateUI(mood) {
+            const chat = document.getElementById('chat-display');
+            const list = document.getElementById('spot-list');
+            
+            if(mood === '冒險') {
+                chat.innerHTML = "<strong>AI:</strong> 偵測到冒險心情！既然您體力很好，我推薦難度等級 5 的 <strong>#挑戰</strong> 路線。";
+                list.innerHTML = `
+                    <div class="spot-card" style="border-color: #ff6b6b;">
+                        <h4>⛰️ 錐麓古道</h4>
+                        <p>標籤: #挑戰 #刺激 #高體力需求</p>
+                        <p>耗時: 4 小時 | 難度: ⭐⭐⭐⭐⭐</p>
                     </div>
                 `;
-                container.appendChild(card);
-            });
+            } else {
+                chat.innerHTML = `<strong>AI:</strong> 收到！正在為您搜尋 ${mood} 的行程...`;
+                list.innerHTML = `<div class="spot-card"><h4>搜尋中...</h4></div>`;
+            }
         }
-
-        function addTerminalLine(text, color = '#2ecc71') {
-            const terminal = document.getElementById('ai-terminal');
-            const line = document.createElement('div');
-            line.className = 'terminal-line';
-            line.style.color = color;
-            line.innerText = text;
-            terminal.appendChild(line);
-            terminal.scrollTop = terminal.scrollHeight;
-        }
-
-        function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
     </script>
 </body>
 </html>
