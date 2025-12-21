@@ -3,385 +3,296 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Navigator - 情緒導航智遊系統</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <title>Mood Navigator 3.1 - 雙金鑰動態版</title>
     
     <style>
+        /* CSS 樣式保持不變，為了版面整潔這裡省略重複部分，直接沿用之前的設計 */
         :root {
-            /* 視覺設計：定義品牌色系 */
             --grad-primary: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
             --grad-secondary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             --grad-danger: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
             --bg-dark: #0f172a;
             --card-dark: #1e293b;
             --text-light: #f1f5f9;
+            --accent: #38bdf8;
         }
 
         body {
             background-color: var(--bg-dark);
             color: var(--text-light);
             margin: 0;
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
             height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
         }
 
-        h1 { text-align: center; padding: 15px 0; margin: 0; font-size: 2.0rem; letter-spacing: 1px; }
+        header {
+            text-align: center;
+            padding: 12px 0;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #334155;
+            z-index: 100;
+        }
 
-        /* API 設定與狀態列 */
+        /* 修改：設定列改為兩層或並排，以容納兩個長輸入框 */
         .config-bar {
             background: var(--card-dark);
-            padding: 10px;
+            padding: 15px;
             display: flex;
-            justify-content: center;
+            flex-direction: column; /* 手機版友善 */
+            align-items: center;
             gap: 10px;
             border-bottom: 1px solid #334155;
-            z-index: 1000;
+        }
+        
+        @media (min-width: 768px) {
+            .config-bar { flex-direction: row; justify-content: center; }
         }
 
         input[type="password"] {
-            padding: 8px 12px;
+            padding: 8px 15px;
             border-radius: 6px;
             border: 1px solid #475569;
             background: #0f172a;
             color: white;
-            width: 250px;
+            width: 200px; /* 稍微調整寬度 */
         }
 
-        /* 主畫面佈局 */
-        .main-container {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-            position: relative;
-        }
-
-        /* 左側地圖區 */
-        #map-panel {
-            flex: 7;
-            background: #242f3e;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* 右側資訊區 */
-        #info-panel {
-            flex: 3;
-            min-width: 350px;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            gap: 15px;
-            background: var(--bg-dark);
-            border-left: 1px solid #334155;
-            overflow-y: auto;
-            z-index: 2;
-            box-shadow: -5px 0 15px rgba(0,0,0,0.3);
-        }
-
-        /* 心情按鈕群組 */
-        .mood-group {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .mood-btn {
-            padding: 15px;
-            border: none;
-            border-radius: 12px;
-            font-weight: bold;
-            color: #1e293b;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 0.95rem;
-        }
-
-        .mood-btn:hover { transform: translateY(-3px); opacity: 0.9; box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+        /* 以下樣式沿用 */
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        #map-panel { flex: 7; background: #1a1a1a; position: relative; } /* 加 relative 讓沒載入地圖時背景正常 */
+        #info-panel { flex: 3; min-width: 350px; background: var(--bg-dark); border-left: 1px solid #334155; padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .mood-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
         .btn-chill { background: var(--grad-primary); }
         .btn-adv { background: var(--grad-danger); }
         .btn-cult { background: var(--grad-secondary); }
-
-        /* AI 對話框 */
-        #chat-display {
-            background: rgba(255,255,255,0.05);
-            padding: 15px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            line-height: 1.5;
-            min-height: 60px;
-            border: 1px solid #334155;
-        }
-
-        /* 景點卡片樣式 */
-        .spot-card {
-            background: var(--card-dark);
-            padding: 15px;
-            border-radius: 10px;
-            margin-top: 10px;
-            animation: slideIn 0.4s ease-out;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(20px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        /* 載入動畫遮罩 */
-        .loading-overlay {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.8);
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
-            backdrop-filter: blur(3px);
-        }
-        
-        .spinner {
-            border: 4px solid rgba(255, 255, 255, 0.1);
-            width: 40px; height: 40px;
-            border-radius: 50%;
-            border-left-color: #4facfe;
-            animation: spin 1s linear infinite;
-            margin-bottom: 15px;
-        }
+        .mood-btn:hover { transform: scale(1.05); filter: brightness(1.1); }
+        #chat-display { background: rgba(56, 189, 248, 0.05); padding: 15px; border-radius: 12px; font-size: 0.95rem; line-height: 1.5; border: 1px solid rgba(56, 189, 248, 0.2); }
+        .spot-card { background: var(--card-dark); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #334155; animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } }
+        .spot-img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin: 10px 0; }
+        .loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 999; }
+        .spinner { border: 4px solid rgba(255, 255, 255, 0.1); width: 40px; height: 40px; border-radius: 50%; border-left-color: var(--accent); animation: spin 1s linear infinite; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
-
-        /* 手機版響應式 */
-        @media (max-width: 768px) {
-            .main-container { flex-direction: column; }
-            #map-panel { flex: 1; min-height: 40vh; }
-            #info-panel { flex: 1; border-left: none; border-top: 1px solid #334155; }
-        }
+        
+        /* 增加一個上傳按鈕的樣式 (為了 3.0 功能預留) */
+        .upload-btn-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .upload-btn { border: 2px dashed #475569; color: #94a3b8; background-color: transparent; padding: 15px; border-radius: 8px; font-size: 1rem; cursor: pointer; width: 100%; transition: all 0.3s; text-align: center; }
+        .upload-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.05); }
+        .upload-btn-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; height: 100%; width: 100%; }
     </style>
 </head>
 <body>
 
-    <h1>Mood Navigator 🧭 情緒導航</h1>
+    <header><h1>Mood Navigator 3.1 🧭</h1></header>
 
-    <div class="config-bar">
-        <input type="password" id="api-key-input" placeholder="請輸入 Gemini API Key...">
-        <button class="mood-btn" style="padding: 8px 20px; background: var(--grad-success, #20c997);" onclick="saveKey()">啟動系統</button>
+    <div class="config-bar" id="api-bar">
+        <input type="password" id="google-key" placeholder="輸入 Google Maps Key">
+        <input type="password" id="gemini-key" placeholder="輸入 Gemini API Key">
+        <button class="mood-btn" style="max-width: 120px; background: #20c997;" onclick="initSystem()">啟動系統</button>
     </div>
 
     <div class="main-container">
-        <div id="map-panel"></div>
-        
         <div id="loading" class="loading-overlay">
             <div class="spinner"></div>
-            <div id="loading-text">AI 正在計算最佳路徑...</div>
+            <p id="loading-text" style="color: var(--accent); margin-top: 15px;">AI 正在分析導航中...</p>
         </div>
 
+        <div id="map-panel"></div>
+        
         <div id="info-panel">
-            <div id="chat-display">👋 歡迎！我是你的情緒導遊。請先輸入 API Key，告訴我你今天的心情。</div>
+            <div id="chat-display">請輸入兩組金鑰來啟動您的 AI 導遊。</div>
 
-            <div class="mood-group">
-                <button class="mood-btn btn-chill" onclick="triggerAI('放空')">☕ 想放空 (Chill)</button>
-                <button class="mood-btn btn-adv" onclick="triggerAI('冒險')">⛰️ 想冒險 (Adventure)</button>
-                <button class="mood-btn btn-cult" onclick="triggerAI('文青')">📖 想文青 (Culture)</button>
+            <div class="upload-btn-wrapper">
+                <button class="upload-btn">📸 上傳心情照片 (開發中)</button>
+                <input type="file" name="myfile" onchange="handleImageUpload(this)" />
             </div>
 
-            <div id="spot-list">
-                </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="mood-btn btn-chill" onclick="triggerAI('放空')">☕ 放空</button>
+                <button class="mood-btn btn-adv" onclick="triggerAI('冒險')">⛰️ 冒險</button>
+                <button class="mood-btn btn-cult" onclick="triggerAI('文青')">📖 文青</button>
+            </div>
+
+            <div id="spot-list"></div>
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
     <script>
-        // --- 系統全域變數 ---
-        let sessionKey = "";
-        let map = null;       // 地圖實體
-        let markers = [];     // 標記陣列
-        let routeLine = null; // 路徑線條
+        let geminiKey = "";
+        let map;
+        let googleMarkers = [];
+        let polyline = null;
 
-        // --- 3. RAG 核心：在地私房景點資料庫 (口袋名單) ---
-        // 包含經緯度 (lat, lng) 以供地圖使用
         const localDatabase = {
             "放空": [
-                { name: "靠北過日子", tags: ["#看海", "#發呆", "#北海岸"], duration: "3 小時", difficulty: 1, image_keyword: "ocean cafe taiwan", lat: 25.2267, lng: 121.6366 },
-                { name: "勤美學", tags: ["#森林", "#豪華露營", "#苗栗"], duration: "2 天 1 夜", difficulty: 1, image_keyword: "glamping forest", lat: 24.5975, lng: 120.8354 },
-                { name: "三層坪農塘", tags: ["#落羽松", "#秘境", "#宜蘭"], duration: "2 小時", difficulty: 1, image_keyword: "lake autumn trees", lat: 24.7933, lng: 121.6967 }
+                { name: "靠北過日子", lat: 25.2267, lng: 121.6366, tags: ["#看海"], duration: "3h", difficulty: 1 },
+                { name: "三層坪農塘", lat: 24.7933, lng: 121.6967, tags: ["#秘境"], duration: "2h", difficulty: 1 }
             ],
             "冒險": [
-                { name: "錐麓古道", tags: ["#斷崖", "#挑戰", "#花蓮"], duration: "5 小時", difficulty: 5, image_keyword: "taroko gorge hiking", lat: 24.1755, lng: 121.5647 },
-                { name: "劍龍稜", tags: ["#攀岩", "#懼高慎入", "#瑞芳"], duration: "6 小時", difficulty: 5, image_keyword: "mountain ridge hiking", lat: 25.1167, lng: 121.8667 },
-                { name: "阿朗壹古道", tags: ["#海岸線", "#原始", "#屏東"], duration: "4 小時", difficulty: 4, image_keyword: "pebble beach hiking", lat: 22.1956, lng: 120.8926 }
+                { name: "劍龍稜", lat: 25.1167, lng: 121.8667, tags: ["#攀岩"], duration: "6h", difficulty: 5 },
+                { name: "阿朗壹古道", lat: 22.1956, lng: 120.8926, tags: ["#原始"], duration: "4h", difficulty: 4 }
             ],
             "文青": [
-                { name: "審計新村", tags: ["#市集", "#老屋", "#台中"], duration: "2 小時", difficulty: 1, image_keyword: "vintage market taiwan", lat: 24.1466, lng: 120.6631 },
-                { name: "北投圖書館", tags: ["#綠建築", "#閱讀", "#台北"], duration: "2 小時", difficulty: 1, image_keyword: "wooden library architecture", lat: 25.1367, lng: 121.5063 },
-                { name: "神農街", tags: ["#燈籠", "#古蹟", "#台南"], duration: "1.5 小時", difficulty: 1, image_keyword: "old street lantern night", lat: 22.9972, lng: 120.1965 }
+                { name: "審計新村", lat: 24.1466, lng: 120.6631, tags: ["#老屋"], duration: "2h", difficulty: 1 },
+                { name: "北投圖書館", lat: 25.1367, lng: 121.5063, tags: ["#建築"], duration: "2h", difficulty: 1 }
             ]
         };
 
-        // --- 4. AI 大腦設定 (System Prompt) ---
-        const systemPrompt = `
-        你是 "Mood Navigator"，一個懂心情的台灣在地旅遊嚮導。
-        
-        【重要任務】
-        系統會提供你一份「候選景點名單」(Context)。請遵守：
-        1. **RAG 限制**：只能從名單中挑選 1-2 個最適合的景點，絕對不要推薦名單以外的地點 (防止幻覺)。
-        2. **文案生成**：為每個景點寫一段簡短、有溫度、吸引人的描述 (desc)。
-        3. **資料保留**：回傳時必須保留原始資料中的 name, tags, duration, difficulty, image_keyword, lat, lng。
-        
-        【回傳格式】
-        請回傳純 JSON 格式 (不要 Markdown)：
-        {
-            "reply": "針對該心情的簡短回應...",
-            "spots": [ ... ]
-        }
-        `;
+        // 2. 動態載入 Google Maps 的函式
+        function loadGoogleMapsScript(apiKey) {
+            // 如果已經載入過，就不重複載入
+            if (window.google && window.google.maps) return;
 
-        // --- 功能函式 ---
-
-        // 初始化地圖
-        function initMap() {
-            // 設定中心點在台灣
-            map = L.map('map-panel').setView([23.97565, 120.9738819], 7);
+            const script = document.createElement('script');
+            // callback=initMap 代表載入完成後會自動執行 initMap 函式
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initMap`;
+            script.async = true;
+            script.defer = true;
             
-            // 使用 OpenStreetMap 圖資
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors',
-                maxZoom: 18
-            }).addTo(map);
+            // 如果 Key 錯誤，onerror 可以捕捉到載入失敗
+            script.onerror = () => alert("Google Maps 載入失敗，請檢查 Key 是否正確。");
+            
+            document.head.appendChild(script);
         }
 
-        // 儲存 API Key 並啟動地圖
-        function saveKey() {
-            const input = document.getElementById('api-key-input');
-            if(input.value.trim() !== "") {
-                sessionKey = input.value.trim();
-                alert("✅ 金鑰已確認！地圖模組載入完成。");
-                document.querySelector('.config-bar').style.display = 'none';
-                initMap();
-            } else {
-                alert("⚠️ 請輸入有效的 API Key");
+        // 3. 系統初始化按鈕
+        function initSystem() {
+            const gKey = document.getElementById('google-key').value.trim();
+            const aiKey = document.getElementById('gemini-key').value.trim();
+
+            if(!gKey || !aiKey) {
+                alert("請輸入完整的兩組 API Key 才能啟動喔！");
+                return;
+            }
+
+            geminiKey = aiKey;
+            
+            // 嘗試載入地圖
+            loadGoogleMapsScript(gKey);
+
+            // 隱藏設定列
+            document.getElementById('api-bar').style.display = 'none';
+            document.getElementById('chat-display').innerText = "系統已啟動！請點選心情或上傳照片。";
+        }
+
+        // 4. 地圖初始化 (被 Google Maps API 回呼)
+        function initMap() {
+            const darkStyle = [
+                { "elementType": "geometry", "stylers": [{ "color": "#242f3e" }] },
+                { "elementType": "labels.text.stroke", "stylers": [{ "color": "#242f3e" }] },
+                { "elementType": "labels.text.fill", "stylers": [{ "color": "#746855" }] },
+                { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#17263c" }] }
+            ];
+
+            map = new google.maps.Map(document.getElementById("map-panel"), {
+                center: { lat: 23.97, lng: 120.97 },
+                zoom: 7,
+                styles: darkStyle,
+                mapTypeControl: false,
+                streetViewControl: false
+            });
+        }
+
+        // 圖片上傳預留函式
+        function handleImageUpload(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                alert(`收到圖片：${file.name}！\n(下一步我們將把這張圖傳給 Gemini)`);
+                // 這裡未來會實作 Base64 轉換與 API 呼叫
             }
         }
 
-        // 觸發 AI 流程
         async function triggerAI(mood) {
-            if(!sessionKey) { alert("請先輸入 API Key！"); return; }
-
-            // 顯示載入中
+            if(!geminiKey) return alert("系統尚未啟動");
+            
             document.getElementById('loading').style.display = 'flex';
-            document.getElementById('loading-text').innerText = `AI 正在檢索「${mood}」的私房路徑...`;
-            const chatDisplay = document.getElementById('chat-display');
-            const list = document.getElementById('spot-list');
-            list.innerHTML = ""; // 清空列表
+            document.getElementById('loading-text').innerText = `AI 正在規劃「${mood}」行程...`;
+            
+            const context = localDatabase[mood] || [];
 
             try {
-                // RAG 步驟 1: 檢索 (Retrieval)
-                const retrievedContext = localDatabase[mood] || [];
-                
-                // RAG 步驟 2: 生成 (Generation) - 呼叫 Gemini
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${sessionKey}`, {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{
-                            parts: [{ 
-                                text: systemPrompt + `\n\n【使用者心情】: ${mood}\n【候選景點名單】: ${JSON.stringify(retrievedContext)}` 
-                            }]
-                        }]
+                        contents: [{ parts: [{ 
+                            text: `你是導遊，請根據心情「${mood}」從這份清單 ${JSON.stringify(context)} 中選出 1-2 個地點，回傳純 JSON 格式：{"reply":"回應文字", "spots":[{"name":"名稱", "desc":"簡介", "lat":0, "lng":0, "duration":"時間", "tags":[]}]}` 
+                        }]}]
                     })
                 });
 
                 const data = await response.json();
-                let aiText = data.candidates[0].content.parts[0].text;
                 
-                // 清理可能的回傳雜訊
-                aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-                const result = JSON.parse(aiText); 
+                // 簡單的錯誤檢查
+                if (!data.candidates) throw new Error("API 回傳格式錯誤或配額不足");
 
-                // 更新畫面
+                const cleanJson = data.candidates[0].content.parts[0].text.match(/\{[\s\S]*\}/);
+                const result = JSON.parse(cleanJson[0]);
                 updateUI(result);
-
-            } catch (error) {
-                console.error(error);
-                chatDisplay.innerHTML = "❌ 連線錯誤，請檢查 API Key 或網路狀態。";
-                document.getElementById('loading-text').innerText = "發生錯誤";
+            } catch (e) {
+                console.error(e);
+                alert("AI 連線失敗，請檢查 Console");
             } finally {
-                // 關閉載入動畫
                 document.getElementById('loading').style.display = 'none';
             }
         }
 
-        // 更新介面與地圖
         function updateUI(data) {
-            const chat = document.getElementById('chat-display');
+            document.getElementById('chat-display').innerHTML = `<b>AI:</b> ${data.reply}`;
             const list = document.getElementById('spot-list');
+            list.innerHTML = "";
 
-            // 1. AI 文字回應
-            chat.innerHTML = `<strong>AI 導遊:</strong> ${data.reply}`;
+            googleMarkers.forEach(m => m.setMap(null));
+            googleMarkers = [];
+            if(polyline) polyline.setMap(null);
 
-            // 2. 地圖清理：移除舊標記與路徑
-            markers.forEach(m => map.removeLayer(m));
-            markers = [];
-            if(routeLine) map.removeLayer(routeLine);
+            const bounds = new google.maps.LatLngBounds();
+            const routePath = [];
 
-            const routePoints = [];
+            data.spots.forEach((spot, i) => {
+                const pos = { lat: spot.lat, lng: spot.lng };
+                routePath.push(pos);
+                bounds.extend(pos);
 
-            // 3. 逐一處理景點
-            data.spots.forEach((spot, index) => {
-                // 生成星星
-                const stars = '⭐'.repeat(spot.difficulty);
-                // 圖片連結 (Unsplash)
-                const imageUrl = `https://source.unsplash.com/400x300/?${encodeURIComponent(spot.image_keyword)}`;
+                const marker = new google.maps.Marker({
+                    position: pos,
+                    map: map,
+                    label: (i + 1).toString(),
+                    animation: google.maps.Animation.DROP,
+                    title: spot.name
+                });
+                
+                const infowindow = new google.maps.InfoWindow({ content: `<div style="color:black"><b>${spot.name}</b></div>` });
+                marker.addListener("click", () => infowindow.open(map, marker));
+                googleMarkers.push(marker);
 
-                // 建立右側卡片
                 const card = document.createElement('div');
                 card.className = 'spot-card';
-                card.style.borderLeft = `5px solid ${spot.difficulty > 3 ? '#ff6b6b' : '#4facfe'}`;
-                
                 card.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <h3 style="margin:0;">${index + 1}. ${spot.name}</h3>
-                        <span style="font-size:0.8rem; background:#334155; padding:2px 8px; border-radius:10px;">${spot.duration}</span>
-                    </div>
-                    <img src="${imageUrl}" style="width:100%; height:150px; object-fit:cover; margin:10px 0; border-radius:5px;" alt="${spot.name}">
-                    <p style="color:#cbd5e1; font-size:0.9rem; line-height:1.4;">${spot.desc}</p>
-                    <div style="margin: 10px 0;">
-                        ${spot.tags.map(tag => `<span style="color:#64b5f6; margin-right:5px;">${tag}</span>`).join('')}
-                    </div>
-                    <div style="font-size:0.8rem; color:#94a3b8;">
-                        難度: ${stars}
-                    </div>
+                    <div style="display:flex; justify-content:space-between"><b>${spot.name}</b><small>${spot.duration}</small></div>
+                    <img class="spot-img" src="https://loremflickr.com/300/150/taiwan,view?random=${i}">
+                    <p style="font-size:0.85rem">${spot.desc}</p>
                 `;
                 list.appendChild(card);
-
-                // 建立地圖標記 (Marker)
-                if(spot.lat && spot.lng) {
-                    const marker = L.marker([spot.lat, spot.lng])
-                        .addTo(map)
-                        .bindPopup(`<b>${spot.name}</b><br>${spot.tags[0]}`)
-                        .openPopup();
-                    markers.push(marker);
-                    routePoints.push([spot.lat, spot.lng]);
-                }
             });
 
-            // 4. 畫出導航路徑 (如果有點的話)
-            if(routePoints.length > 0) {
-                // 畫紅線
-                routeLine = L.polyline(routePoints, {
-                    color: '#ff6b6b', 
-                    weight: 4, 
-                    opacity: 0.8, 
-                    dashArray: '10, 10',
-                    lineCap: 'round'
-                }).addTo(map);
-                
-                // 自動縮放地圖視野
-                map.fitBounds(routePoints, { padding: [50, 50] });
+            if(routePath.length > 1) {
+                polyline = new google.maps.Polyline({
+                    path: routePath,
+                    geodesic: true,
+                    strokeColor: "#38bdf8",
+                    strokeOpacity: 0.8,
+                    strokeWeight: 3,
+                    icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, scale: 3 }, repeat: '20px' }]
+                });
+                polyline.setMap(map);
             }
+
+            if (map) map.fitBounds(bounds);
         }
     </script>
 </body>
