@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Navigator 3.1 Pro (Glassmorphism)</title>
+    <title>Mood Navigator 3.5 Pro | AI 智慧導引</title>
     
     <style>
         :root {
-            /* 更有質感的漸層色 */
             --gradient-bg: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
-            --accent-color: #38bdf8; /* Sky Blue */
+            --accent-color: #38bdf8;
             --glass-bg: rgba(255, 255, 255, 0.08);
             --glass-border: rgba(255, 255, 255, 0.1);
             --text-main: #f8fafc;
@@ -27,7 +26,6 @@
             overflow: hidden;
         }
 
-        /* 共用的毛玻璃類別 */
         .glass-panel {
             background: var(--glass-bg);
             backdrop-filter: blur(12px);
@@ -52,11 +50,9 @@
             border: 1px solid #475569;
             background: rgba(0,0,0,0.3);
             color: white;
-            min-width: 220px;
+            min-width: 200px;
             outline: none;
-            transition: 0.3s;
         }
-        input:focus { border-color: var(--accent-color); }
 
         button.action-btn {
             background: linear-gradient(90deg, #0ea5e9, #2563eb);
@@ -66,86 +62,49 @@
             border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: 0.3s;
         }
+
         button.action-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(14, 165, 233, 0.4); }
 
-        /* 主畫面 */
+        /* 主畫面佈局 */
         .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+        #map-panel { flex: 2; }
         
-        #map-panel { flex: 2; min-height: 50vh; }
-        
-        /* 右側資訊面板 */
         #info-panel { 
             flex: 1; 
-            min-width: 360px; 
-            padding: 25px; 
+            min-width: 380px; 
+            padding: 20px; 
             display: flex; 
             flex-direction: column; 
-            gap: 20px; 
+            gap: 15px; 
             overflow-y: auto; 
             border-left: 1px solid var(--glass-border);
         }
 
-        /* 圖片上傳區美化 */
-        .upload-area {
-            border: 2px dashed #475569;
-            border-radius: 16px;
-            padding: 30px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-            background: rgba(255,255,255,0.02);
-        }
-        .upload-area:hover { 
-            border-color: var(--accent-color); 
-            background: rgba(56, 189, 248, 0.05); 
-            transform: scale(1.01);
-        }
-        .upload-area input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-
-        /* 聊天氣泡 */
-        #chat-display { 
-            padding: 15px; 
-            border-radius: 12px; 
-            line-height: 1.6;
-            font-size: 0.95rem;
-            color: #e2e8f0;
-        }
-
-        /* 景點卡片優化 */
+        /* 景點卡片 */
         .spot-card {
             padding: 15px; 
             border-radius: 12px; 
-            margin-bottom: 15px;
-            animation: slideIn 0.5s ease;
+            margin-bottom: 10px;
             transition: 0.3s;
         }
-        .spot-card:hover { transform: translateX(5px); background: rgba(255,255,255,0.12); }
-        
-        .spot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .spot-tag { font-size: 0.75rem; background: rgba(56, 189, 248, 0.2); color: var(--accent-color); padding: 3px 8px; border-radius: 20px; }
-        .spot-img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+        .spot-img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin: 10px 0; background: #334155; }
+        .spot-tag { font-size: 0.75rem; background: rgba(56, 189, 248, 0.2); color: var(--accent-color); padding: 3px 8px; border-radius: 20px; margin-right: 5px; }
 
-        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } }
-
-        /* Loading 動畫 */
-        #loading { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.9); z-index: 999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(8px); }
-        .spinner { width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: var(--accent-color); animation: spin 1s ease-in-out infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* RWD */
-        @media (max-width: 768px) {
-            .main-container { flex-direction: column; }
-            #info-panel { border-left: none; border-top: 1px solid var(--glass-border); }
+        #loading { 
+            display: none; position: absolute; inset: 0; 
+            background: rgba(15, 23, 42, 0.85); z-index: 999; 
+            flex-direction: column; justify-content: center; align-items: center; 
         }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-top-color: var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
     <div class="config-bar glass-panel" id="config-bar">
-        <h3 style="margin:0; align-self:center; color: var(--accent-color);">Mood 3.1</h3>
+        <h3 style="margin:0; align-self:center; color: var(--accent-color);">Mood 3.5</h3>
         <input type="password" id="google-key" placeholder="Google Maps Key">
         <input type="password" id="gemini-key" placeholder="Gemini API Key">
         <button class="action-btn" onclick="initSystem()">啟動系統</button>
@@ -154,24 +113,20 @@
     <div class="main-container">
         <div id="loading">
             <div class="spinner"></div>
-            <p id="loading-text" style="margin-top:20px; color:white; letter-spacing:1px;">AI 正在規劃完美行程...</p>
+            <p id="loading-text" style="margin-top:15px; color:white;">AI 正在分析...</p>
         </div>
 
         <div id="map-panel"></div>
 
         <div id="info-panel" class="glass-panel">
-            <div id="chat-display" class="glass-panel">👋 嗨！我是你的 AI 導遊。上傳一張照片，我幫你規劃去哪裡玩！</div>
-
-            <div class="upload-area">
-                <div style="font-size: 2rem; margin-bottom: 10px;">📸</div>
-                <div style="font-weight:bold; color:white;">上傳心情照片</div>
-                <div style="color:var(--text-sub); font-size:0.9rem;">AI 將讀取圖片氛圍</div>
-                <input type="file" accept="image/*" onchange="handleImageUpload(this)">
-            </div>
+            <div id="chat-display" class="glass-panel" style="padding:15px; border-radius:10px;">👋 請輸入 API Key 並點擊啟動以開始。</div>
             
-            <img id="preview-img" style="width:100%; display:none; border-radius:12px; border:2px solid #475569; margin-top:10px;">
+            <div style="border: 2px dashed #475569; padding: 20px; text-align: center; border-radius: 12px; position: relative;">
+                <input type="file" accept="image/*" onchange="handleImageUpload(this)" style="position:absolute; inset:0; opacity:0; cursor:pointer;">
+                <div style="font-size: 1.5rem;">📸 上傳心情照片</div>
+            </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
                 <button onclick="triggerAI('放空')" class="action-btn" style="background:#334155;">☕ 放空</button>
                 <button onclick="triggerAI('冒險')" class="action-btn" style="background:#334155;">⛰️ 冒險</button>
                 <button onclick="triggerAI('文青')" class="action-btn" style="background:#334155;">📖 文青</button>
@@ -183,234 +138,123 @@
 
     <script>
         let geminiKey = "";
-        let map;
-        let markers = [];
-        let polyline = null;
-        let fileBase64 = null;
+        let map, markers = [], polyline = null, fileBase64 = null;
 
-        // --- RAG 資料庫 (稍微擴充內容以展示行程表) ---
         const localDatabase = {
             "放空": [
-                { name: "靠北過日子", lat: 25.2267, lng: 121.6366, tags: ["#海景"], desc: "在海邊的藍色小屋喝咖啡，聽著海浪聲發呆。", duration: "3h" },
-                { name: "野柳地質公園", lat: 25.2064, lng: 121.6905, tags: ["#地質"], desc: "看看女王頭，吹吹海風。", duration: "1.5h" }
+                { name: "靠北過日子", lat: 25.2267, lng: 121.6366, tags: ["#海景"], desc: "海邊的藍色小屋。" },
+                { name: "野柳地質公園", lat: 25.2064, lng: 121.6905, tags: ["#自然"], desc: "看看女王頭吹海風。" }
             ],
             "冒險": [
-                { name: "劍龍稜", lat: 25.1167, lng: 121.8667, tags: ["#極限"], desc: "需手腳並用攀爬的岩稜，風景絕美但危險。", duration: "5h" },
-                { name: "鼻頭角稜谷步道", lat: 25.1264, lng: 121.9168, tags: ["#健行"], desc: "台版小長城，山海交界的壯闊步道。", duration: "2h" }
+                { name: "劍龍稜", lat: 25.1167, lng: 121.8667, tags: ["#攀爬"], desc: "絕美岩稜挑戰。" },
+                { name: "鼻頭角步道", lat: 25.1264, lng: 121.9168, tags: ["#健行"], desc: "台版小長城。" }
             ],
             "文青": [
-                { name: "審計新村", lat: 24.1466, lng: 120.6631, tags: ["#市集"], desc: "充滿手作溫度與咖啡香的老宿舍群。", duration: "2h" },
-                { name: "宮原眼科", lat: 24.1378, lng: 120.6834, tags: ["#古蹟"], desc: "像哈利波特圖書館一樣的冰淇淋店。", duration: "1h" }
+                { name: "審計新村", lat: 24.1466, lng: 120.6631, tags: ["#市集"], desc: "老宿舍文創群。" },
+                { name: "宮原眼科", lat: 24.1378, lng: 120.6834, tags: ["#建築"], desc: "哈利波特風冰淇淋。" }
             ]
         };
 
         function initSystem() {
-            const gKey = document.getElementById('google-key').value.trim();
-            const aKey = document.getElementById('gemini-key').value.trim();
+            const gKey = document.getElementById('google-key').value;
+            geminiKey = document.getElementById('gemini-key').value;
+            if(!gKey || !geminiKey) return alert("請輸入 Keys");
 
-            if(!gKey || !aKey) return alert("請輸入完整的 API Keys 🔑");
-            geminiKey = aKey;
-
-            if(!window.google) {
-                const script = document.createElement('script');
-                script.src = `https://maps.googleapis.com/maps/api/js?key=${gKey}&callback=initMap`;
-                script.async = true;
-                script.defer = true;
-                script.onerror = () => alert("Google Maps Key 錯誤");
-                document.head.appendChild(script);
-            }
-            
-            // 加入淡出動畫
-            const bar = document.getElementById('config-bar');
-            bar.style.opacity = '0';
-            setTimeout(() => bar.style.display = 'none', 500);
+            const script = document.createElement('script');
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${gKey}&libraries=places&callback=initMap`;
+            document.head.appendChild(script);
+            document.getElementById('config-bar').style.display = 'none';
         }
 
         function initMap() {
-            // 深色系地圖風格
-            const nightMode = [
-                { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
-                { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
-                { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
-                { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] },
-                { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] },
-                { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#263c3f" }] },
-                { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] }
-            ];
             map = new google.maps.Map(document.getElementById("map-panel"), {
-                center: { lat: 23.97, lng: 120.97 },
-                zoom: 7,
-                styles: nightMode,
-                streetViewControl: false,
-                mapTypeControl: false
+                center: { lat: 23.97, lng: 120.97 }, zoom: 8,
+                styles: [{ elementType: "geometry", stylers: [{ color: "#242f3e" }] }, { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] }]
             });
         }
 
         function handleImageUpload(input) {
-            const file = input.files[0];
-            if (!file) return;
             const reader = new FileReader();
             reader.onload = (e) => {
-                document.getElementById('preview-img').src = e.target.result;
-                document.getElementById('preview-img').style.display = 'block';
                 fileBase64 = e.target.result.split(',')[1];
                 triggerAI('image_analysis');
             };
-            reader.readAsDataURL(file);
-        }
-
-        // --- 核心改進：智慧模型切換 (Fallback) ---
-        async function fetchGemini(modelName, body) {
-            console.log(`嘗試呼叫模型: ${modelName}...`);
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            const data = await response.json();
-            if (data.error) throw new Error(data.error.message); // 拋出錯誤讓 catch 抓
-            return data;
+            reader.readAsDataURL(input.files[0]);
         }
 
         async function triggerAI(mode) {
-            if(!geminiKey) return alert("請先啟動系統");
-            
             const loading = document.getElementById('loading');
-            const loadingText = document.getElementById('loading-text');
             loading.style.display = 'flex';
-            document.getElementById('spot-list').innerHTML = "";
-
+            
             try {
-                let prompt = "";
-                let requestBody = {};
-                const fullDb = JSON.stringify(localDatabase);
+                const prompt = `你是一個專業導遊。基於資料庫：${JSON.stringify(localDatabase)}。
+                根據使用者心情/照片挑選2個點並排成行程。
+                嚴格回傳 JSON：{"reply":"...", "spots":[{"name":"...", "desc":"...", "lat":0, "lng":0, "tags":[], "time_suggestion":"..."}]}`;
 
-                // 改進 Prompt：要求 AI 產生「行程表」
-                const basePrompt = `
-                你是一個專業導遊。
-                資料庫 (RAG Context): ${fullDb}
+                const requestBody = {
+                    contents: [{
+                        parts: [
+                            { text: mode === 'image_analysis' ? "分析照片氛圍並執行任務" : `心情是${mode}，執行任務` },
+                            mode === 'image_analysis' ? { inline_data: { mime_type: "image/jpeg", data: fileBase64 } } : { text: prompt },
+                            { text: prompt }
+                        ]
+                    }]
+                };
+
+                // 嘗試 Gemini 3 Flash
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`, {
+                    method: 'POST', body: JSON.stringify(requestBody)
+                });
+                const data = await response.json();
+                const result = JSON.parse(data.candidates[0].content.parts[0].text.match(/\{[\s\S]*\}/)[0]);
                 
-                任務：
-                1. 從資料庫中挑選 2 個最適合的景點。
-                2. 規劃成一個簡單的行程表 (例如：10:00 抵達 A，14:00 前往 B)。
-                3. 回傳嚴格的純 JSON 格式：
-                {
-                    "reply": "給使用者的溫暖建議與行程總結",
-                    "spots": [
-                        { "name": "景點名", "desc": "為什麼推薦這裡", "lat": 0, "lng": 0, "tags": ["#標籤"], "time_suggestion": "建議抵達時間" }
-                    ]
-                }
-                `;
-
-                if (mode === 'image_analysis') {
-                    prompt = `使用者上傳了一張照片。請分析照片的氛圍 (例如：放鬆、刺激、復古)，然後根據氛圍執行上述任務。\n${basePrompt}`;
-                    requestBody = {
-                        contents: [{
-                            parts: [
-                                { text: prompt },
-                                { inline_data: { mime_type: "image/jpeg", data: fileBase64 } }
-                            ]
-                        }]
-                    };
-                } else {
-                    prompt = `使用者心情是：${mode}。請根據此心情執行上述任務。\n${basePrompt}`;
-                    requestBody = { contents: [{ parts: [{ text: prompt }] }] };
-                }
-
-                // --- 雙保險機制 ---
-                let data;
-                try {
-                    // 優先嘗試最新的 Gemini 3 Flash Preview
-                    loadingText.innerText = "正在連線 Gemini 3 (Preview)...";
-                    data = await fetchGemini('gemini-3-flash-preview', requestBody);
-                } catch (e) {
-                    console.warn("Gemini 3 失敗，切換至 1.5 Flash", e);
-                    loadingText.innerText = "Gemini 3 忙線中，切換至穩定版 1.5 Flash...";
-                    // 失敗則切換回穩定版
-                    data = await fetchGemini('gemini-1.5-flash', requestBody);
-                }
-
-                // 解析
-                const aiText = data.candidates[0].content.parts[0].text;
-                const cleanJson = aiText.match(/\{[\s\S]*\}/)[0];
-                const result = JSON.parse(cleanJson);
-                
-                updateUI(result);
-
+                await updateUI(result);
             } catch (e) {
-                console.error(e);
-                alert(`導航系統暫時無法連線: ${e.message}`);
+                alert("系統忙碌中，請稍後再試");
             } finally {
                 loading.style.display = 'none';
             }
         }
 
-        function updateUI(data) {
+        async function updateUI(data) {
             document.getElementById('chat-display').innerHTML = `<b>🤖 AI 導遊:</b> ${data.reply}`;
             const list = document.getElementById('spot-list');
+            list.innerHTML = "";
             
             markers.forEach(m => m.setMap(null));
             markers = [];
-            if(polyline) polyline.setMap(null);
-
             const bounds = new google.maps.LatLngBounds();
-            const pathCoords = [];
+            const service = new google.maps.places.PlacesService(map);
 
-            data.spots.forEach((spot, i) => {
-                // 卡片：增加 Glassmorphism 效果與時間建議
+            for (const [i, spot] of data.spots.entries()) {
+                // 異步取得 Places 照片
+                const photoUrl = await new Promise(resolve => {
+                    service.findPlaceFromQuery({ query: spot.name, fields: ['photos'] }, (res, status) => {
+                        if (status === "OK" && res[0].photos) resolve(res[0].photos[0].getUrl({maxWidth: 400}));
+                        else resolve(`https://loremflickr.com/320/240/taiwan?random=${i}`);
+                    });
+                });
+
                 const card = document.createElement('div');
                 card.className = 'spot-card glass-panel';
                 card.innerHTML = `
-                    <div class="spot-header">
-                        <strong style="font-size:1.1rem;">${spot.name}</strong>
-                        <span style="background:var(--accent-color); color:#000; font-size:0.8rem; padding:2px 8px; border-radius:10px; font-weight:bold;">
-                            ${spot.time_suggestion || '推薦前往'}
-                        </span>
+                    <div style="display:flex; justify-content:space-between">
+                        <strong>${spot.name}</strong>
+                        <small style="color:var(--accent-color)">${spot.time_suggestion}</small>
                     </div>
-                    <img class="spot-img" src="https://loremflickr.com/320/240/taiwan,view?random=${i}">
-                    <p style="color:#cbd5e1; margin:0 0 10px 0; font-size:0.9rem;">${spot.desc}</p>
-                    <div>
-                        ${spot.tags.map(t => `<span class="spot-tag">${t}</span>`).join('')}
-                    </div>
+                    <img src="${photoUrl}" class="spot-img">
+                    <p style="font-size:0.85rem; color:#cbd5e1">${spot.desc}</p>
+                    ${spot.tags.map(t => `<span class="spot-tag">${t}</span>`).join('')}
                 `;
                 list.appendChild(card);
 
-                if(map && spot.lat) {
-                    const pos = { lat: spot.lat, lng: spot.lng };
-                    pathCoords.push(pos);
-                    bounds.extend(pos);
-
-                    const marker = new google.maps.Marker({
-                        position: pos,
-                        map: map,
-                        title: spot.name,
-                        label: { text: (i+1).toString(), color: "white" },
-                        animation: google.maps.Animation.DROP
-                    });
-                    
-                    const info = new google.maps.InfoWindow({ content: `<div style="color:black"><b>${spot.name}</b><br>${spot.time_suggestion || ''}</div>` });
-                    marker.addListener("click", () => info.open(map, marker));
-                    markers.push(marker);
-                }
-            });
-
-            if(pathCoords.length > 1 && map) {
-                polyline = new google.maps.Polyline({
-                    path: pathCoords,
-                    geodesic: true,
-                    strokeColor: "#38bdf8",
-                    strokeOpacity: 0.8,
-                    strokeWeight: 4,
-                    icons: [{ icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW }, offset: '100%' }]
-                });
-                polyline.setMap(map);
+                const pos = { lat: spot.lat, lng: spot.lng };
+                const marker = new google.maps.Marker({ position: pos, map, label: (i+1).toString() });
+                markers.push(marker);
+                bounds.extend(pos);
             }
-
-            if(map && pathCoords.length > 0) map.fitBounds(bounds);
+            map.fitBounds(bounds);
         }
-    </script>
-</body>
-</html>
     </script>
 </body>
 </html>
