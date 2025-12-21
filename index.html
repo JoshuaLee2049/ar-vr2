@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Navigator 3.5 Pro (Agentic)</title>
+    <title>Mood Navigator 3.5 (RAG Agent)</title>
     <style>
         :root {
             --gradient-bg: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
@@ -31,7 +31,6 @@
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
         }
 
-        /* 介面配置 */
         .config-bar { padding: 15px; display: flex; justify-content: center; gap: 10px; z-index: 100; }
         .config-bar input { padding: 8px; border-radius: 6px; border: 1px solid #475569; background: rgba(0,0,0,0.3); color: white; }
         
@@ -39,85 +38,80 @@
         #map-panel { flex: 2; }
         #info-panel { flex: 1; min-width: 350px; padding: 20px; overflow-y: auto; border-left: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 15px; }
 
-        .action-btn { background: linear-gradient(90deg, #0ea5e9, #2563eb); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-        .action-btn:hover { opacity: 0.9; }
+        .action-btn { background: linear-gradient(90deg, #0ea5e9, #2563eb); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4); }
 
-        /* 行程卡片 */
-        .spot-card { padding: 15px; border-radius: 12px; margin-bottom: 10px; background: rgba(255,255,255,0.05); }
-        .weather-badge { background: #1e293b; padding: 10px; border-radius: 10px; border-left: 4px solid var(--accent-color); margin-bottom: 10px; }
+        .spot-card { padding: 15px; border-radius: 12px; margin-bottom: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        #loading { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; }
-        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #loading { display: none; position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
     <div class="config-bar glass-panel" id="config-bar">
-        <input type="password" id="google-key" placeholder="Google Maps Key">
+        <input type="password" id="google-key" placeholder="Google Maps API Key">
         <input type="password" id="gemini-key" placeholder="Gemini API Key">
-        <input type="password" id="weather-key" placeholder="OpenWeather Key">
-        <button class="action-btn" onclick="initSystem()">啟動 AI 代理人</button>
+        <button class="action-btn" onclick="initSystem()">啟動系統</button>
     </div>
 
     <div class="main-container">
         <div id="loading">
             <div class="spinner"></div>
-            <p id="loading-text" style="margin-top:15px;">AI 正在思考 (包含天氣與景點分析)...</p>
+            <p style="margin-top:15px; color: var(--accent-color);">AI 導遊正在檢索資料庫...</p>
         </div>
         <div id="map-panel"></div>
         <div id="info-panel" class="glass-panel">
-            <div id="chat-display" style="font-size: 0.9rem; line-height: 1.5; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
-                👋 準備好出發了嗎？輸入 API Key 後選擇心情！
+            <div id="chat-display" style="font-size: 0.95rem; line-height: 1.6; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--glass-border);">
+                👋 嗨！我是你的 AI 導遊。請先設定 API Key，然後告訴我你現在想做什麼？
             </div>
             
-            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
-                <button onclick="triggerAI('放空')" class="action-btn" style="background:#475569;">☕ 放空</button>
-                <button onclick="triggerAI('冒險')" class="action-btn" style="background:#475569;">⛰️ 冒險</button>
-                <button onclick="triggerAI('文青')" class="action-btn" style="background:#475569;">📖 文青</button>
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+                <button onclick="triggerAI('放空')" class="action-btn" style="background:#334155;">☕ 放空</button>
+                <button onclick="triggerAI('冒險')" class="action-btn" style="background:#334155;">⛰️ 冒險</button>
+                <button onclick="triggerAI('文青')" class="action-btn" style="background:#334155;">📖 文青</button>
             </div>
 
-            <div id="weather-info"></div>
             <div id="spot-list"></div>
         </div>
     </div>
 
     <script>
-        let geminiKey, weatherKey, map;
+        let geminiKey, map;
         let markers = [];
 
-        // 模擬在地資料庫
+        // 在地資料庫 (RAG Source)
         const localDatabase = {
             "spots": [
-                { "name": "靠北過日子", "lat": 25.2267, "lng": 121.6366, "category": "放空", "tags": ["#海景"], "desc": "適合發呆的藍色小屋。" },
-                { "name": "劍龍稜", "lat": 25.1167, "lng": 121.8667, "category": "冒險", "tags": ["#攀爬"], "desc": "絕美但具挑戰性的岩稜。" },
-                { "name": "審計新村", "lat": 24.1466, "lng": 120.6631, "category": "文青", "tags": ["#市集"], "desc": "充滿文創氣息的老宿舍。" }
+                { "name": "靠北過日子", "lat": 25.2267, "lng": 121.6366, "category": "放空", "tags": ["#海景", "#咖啡"], "desc": "金山海邊的藍色小屋，適合聽海浪聲喝咖啡。" },
+                { "name": "野柳地質公園", "lat": 25.2064, "lng": 121.6905, "category": "放空", "tags": ["#地質"], "desc": "看看女王頭，吹吹海風發呆的好地方。" },
+                { "name": "劍龍稜", "lat": 25.1167, "lng": 121.8667, "category": "冒險", "tags": ["#挑戰"], "desc": "絕美岩稜，需要體力與勇氣攀爬。" },
+                { "name": "鼻頭角步道", "lat": 25.1264, "lng": 121.9168, "category": "冒險", "tags": ["#健行"], "desc": "台版小長城，享受山海交界的壯闊感。" },
+                { "name": "審計新村", "lat": 24.1466, "lng": 120.6631, "category": "文青", "tags": ["#市集"], "desc": "台中老宿舍群，充滿手作溫度與驚喜。" },
+                { "name": "宮原眼科", "lat": 24.1378, "lng": 120.6834, "category": "文青", "tags": ["#古蹟"], "desc": "在像哈利波特圖書館的空間裡吃冰淇淋。" }
             ]
         };
 
-        // 1. 定義 AI 工具
+        // 工具宣告：讓 AI 知道它可以查資料庫
         const tools = [{
-            function_declarations: [
-                {
-                    name: "get_spots_by_mood",
-                    description: "根據心情檢索在地景點資料庫",
-                    parameters: { type: "OBJECT", properties: { mood: { type: "STRING", enum: ["放空", "冒險", "文青"] } }, required: ["mood"] }
-                },
-                {
-                    name: "get_current_weather",
-                    description: "獲取特定城市的天氣",
-                    parameters: { type: "OBJECT", properties: { location: { type: "STRING", description: "例如: Taipei" } }, required: ["location"] }
+            function_declarations: [{
+                name: "query_spots_by_mood",
+                description: "從景點資料庫中根據心情分類檢索資料。",
+                parameters: {
+                    type: "OBJECT",
+                    properties: { mood: { type: "STRING", enum: ["放空", "冒險", "文青"], description: "使用者的心情分類" } },
+                    required: ["mood"]
                 }
-            ]
+            }]
         }];
 
         function initSystem() {
             geminiKey = document.getElementById('gemini-key').value;
-            weatherKey = document.getElementById('weather-key').value;
             const gKey = document.getElementById('google-key').value;
-            
-            if(!geminiKey || !weatherKey || !gKey) return alert("請填寫所有 Key！");
-            
+            if(!geminiKey || !gKey) return alert("請輸入 API Keys");
+
             const script = document.createElement('script');
             script.src = `https://maps.googleapis.com/maps/api/js?key=${gKey}&callback=initMap`;
             document.head.appendChild(script);
@@ -126,90 +120,100 @@
 
         function initMap() {
             map = new google.maps.Map(document.getElementById("map-panel"), {
-                center: { lat: 23.97, lng: 120.97 },
-                zoom: 7,
-                styles: [{ elementType: "geometry", stylers: [{ color: "#242f3e" }] }]
+                center: { lat: 24.5, lng: 121 },
+                zoom: 8,
+                styles: [
+                    { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
+                    { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] }
+                ]
             });
         }
 
         async function triggerAI(mood) {
             document.getElementById('loading').style.display = 'flex';
             document.getElementById('spot-list').innerHTML = "";
-            document.getElementById('weather-info').innerHTML = "";
 
             try {
-                const result = await runAgentLoop(mood);
-                updateUI(result);
+                const finalData = await runAgentFlow(mood);
+                updateUI(finalData);
             } catch (e) {
                 console.error(e);
-                alert("AI 代理人遇到錯誤");
+                alert("AI 導航發生錯誤");
             } finally {
                 document.getElementById('loading').style.display = 'none';
             }
         }
 
-        async function runAgentLoop(mood) {
+        async function runAgentFlow(mood) {
             let api = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`;
-            let contents = [{ role: "user", parts: [{ text: `我心情是${mood}，我在台北。請檢查天氣並從資料庫選景點，最後回傳 JSON 格式。` }] }];
+            
+            // 第一輪：AI 接收心情並決定呼叫工具
+            let contents = [{
+                role: "user",
+                parts: [{ text: `我現在的心情是「${mood}」，請幫我規劃行程。請先使用工具查詢資料庫，再根據結果回傳一段溫暖的建議，並附上格式正確的 JSON（包含 reply, spots 陣列）。` }]
+            }];
 
-            for (let i = 0; i < 3; i++) {
-                const res = await fetch(api, { method: 'POST', body: JSON.stringify({ contents, tools }) });
-                const data = await res.json();
-                const candidate = data.candidates[0].content;
-                contents.push(candidate);
+            // 呼叫 Gemini
+            let res = await fetch(api, { method: 'POST', body: JSON.stringify({ contents, tools }) });
+            let data = await res.json();
+            let candidate = data.candidates[0].content;
+            contents.push(candidate); // 儲存 AI 的回應 (包含 functionCall)
 
-                if (!candidate.parts[0].functionCall) {
-                    const cleanJson = candidate.parts[0].text.match(/\{[\s\S]*\}/)[0];
-                    return JSON.parse(cleanJson);
-                }
+            if (candidate.parts[0].functionCall) {
+                const fc = candidate.parts[0].functionCall;
+                // 執行在地查詢
+                const results = localDatabase.spots.filter(s => s.category === fc.args.mood);
+                
+                // 第二輪：將查詢結果餵回 AI
+                contents.push({
+                    role: "function",
+                    parts: [{
+                        functionResponse: { name: fc.name, response: { content: results } }
+                    }]
+                });
 
-                // 處理 Function Calls
-                const parts = [];
-                for (const part of candidate.parts) {
-                    if (part.functionCall) {
-                        const { name, args } = part.functionCall;
-                        let responseData;
-                        if (name === "get_spots_by_mood") {
-                            responseData = { content: localDatabase.spots.filter(s => s.category === args.mood) };
-                        } else if (name === "get_current_weather") {
-                            const wRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${args.location}&appid=${weatherKey}&units=metric&lang=zh_tw`);
-                            responseData = await wRes.json();
-                        }
-                        parts.push({ functionResponse: { name, response: responseData } });
-                    }
-                }
-                contents.push({ role: "function", parts });
+                let finalRes = await fetch(api, { method: 'POST', body: JSON.stringify({ contents, tools }) });
+                let finalData = await finalRes.json();
+                let finalText = finalData.candidates[0].content.parts[0].text;
+                
+                // 解析 JSON
+                const cleanJson = finalText.match(/\{[\s\S]*\}/)[0];
+                return JSON.parse(cleanJson);
             }
         }
 
         function updateUI(data) {
-            document.getElementById('chat-display').innerHTML = `<b>🤖 AI 建議:</b> ${data.reply}`;
-            
-            // 天氣顯示
-            if (data.weather_summary) {
-                document.getElementById('weather-info').innerHTML = `
-                    <div class="weather-badge">🌡️ 當前天氣：${data.weather_summary}</div>
-                `;
-            }
-
-            // 景點顯示
+            document.getElementById('chat-display').innerHTML = `<b>🤖 AI 導遊：</b>${data.reply}`;
             const list = document.getElementById('spot-list');
+            
             markers.forEach(m => m.setMap(null));
             markers = [];
+            const bounds = new google.maps.LatLngBounds();
 
             data.spots.forEach(spot => {
                 const card = document.createElement('div');
                 card.className = 'spot-card';
-                card.innerHTML = `<strong>${spot.name}</strong><p style="font-size:0.8rem; color:#cbd5e1;">${spot.desc}</p>`;
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <strong style="color:var(--accent-color);">${spot.name}</strong>
+                    </div>
+                    <p style="font-size:0.85rem; margin:0 0 10px 0;">${spot.desc}</p>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}" target="_blank" 
+                       style="color:white; font-size:0.75rem; text-decoration:none; background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px;">🚗 規劃路線</a>
+                `;
                 list.appendChild(card);
 
                 const marker = new google.maps.Marker({
                     position: { lat: spot.lat, lng: spot.lng },
                     map: map,
-                    title: spot.name
+                    title: spot.name,
+                    animation: google.maps.Animation.DROP
                 });
                 markers.push(marker);
+                bounds.extend(marker.getPosition());
             });
+
+            if(data.spots.length > 0) map.fitBounds(bounds);
         }
     </script>
 </body>
